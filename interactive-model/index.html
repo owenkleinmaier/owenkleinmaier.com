@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>s0lardeck · interactive model</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #262523;
+        --deep: #1f1e1c;
+        --card: #2f2e2b;
+        --hi: #3a3935;
+        --border: #34332f;
+        --cream: #e6dcc6;
+        --sub: #9a9488;
+        --muted: #6f6a60;
+        --sage: #9fb88a;
+        --lime: #b9d870;
+        --peach: #e0a07a;
+        --mustard: #e3c26a;
+        --stage: #e8e4da;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        background: var(--stage);
+        overflow: hidden;
+      }
+      body {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        color: var(--cream);
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      .panel {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        width: 290px;
+        background: rgba(38, 37, 35, 0.94);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 18px 14px;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .brand h1 {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--lime);
+        letter-spacing: -0.02em;
+      }
+      .brand span {
+        font-size: 11px;
+        color: var(--sub);
+      }
+      .tag {
+        margin-top: 6px;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--sub);
+      }
+      .label {
+        margin: 16px 0 8px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        font-size: 12px;
+        color: var(--cream);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 10px;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          color 0.15s;
+      }
+      button:hover {
+        background: var(--hi);
+      }
+      button.on {
+        border-color: var(--sage);
+        color: var(--lime);
+        background: #33382c;
+      }
+      .toggles {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .toggles button {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .toggles button i {
+        font-style: normal;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .toggles button.on i {
+        color: var(--lime);
+      }
+      .steps {
+        display: none;
+      }
+      .steps ol {
+        list-style: none;
+      }
+      .steps.show {
+        display: block;
+      }
+      .steps li {
+        display: flex;
+        gap: 10px;
+        font-size: 11.5px;
+        padding: 5px 0;
+        border-bottom: 1px dashed var(--border);
+        color: var(--cream);
+      }
+      .steps li b {
+        color: var(--peach);
+        font-weight: 600;
+        width: 12px;
+      }
+      .steps li span {
+        color: var(--sub);
+        margin-left: auto;
+        font-size: 10px;
+      }
+      .hint {
+        margin-top: 14px;
+        font-size: 10px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      #tip {
+        position: fixed;
+        pointer-events: none;
+        padding: 6px 9px;
+        border-radius: 7px;
+        background: rgba(31, 30, 28, 0.92);
+        color: var(--cream);
+        font-size: 11px;
+        border: 1px solid var(--border);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+      #tip b {
+        color: var(--sage);
+        font-weight: 600;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--stage);
+        color: var(--bg);
+        font-size: 12px;
+        transition: opacity 0.4s;
+      }
+      #loading .bar {
+        width: 220px;
+        height: 4px;
+        background: #d6d0c3;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      #loading .fill {
+        width: 0;
+        height: 100%;
+        background: var(--bg);
+        transition: width 0.2s;
+      }
+      #loading.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .collapse {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        .panel {
+          top: auto;
+          bottom: 10px;
+          left: 10px;
+          right: 10px;
+          width: auto;
+          padding: 12px;
+        }
+        .tag,
+        .hint {
+          display: none;
+        }
+        .label {
+          margin: 10px 0 6px;
+        }
+        .modes {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .modes button {
+          text-align: center;
+          padding: 8px 4px;
+          font-size: 11px;
+        }
+        .toggles {
+          flex-direction: row;
+        }
+        .toggles button {
+          flex: 1;
+          font-size: 11px;
+        }
+        .steps li {
+          font-size: 10.5px;
+          padding: 3px 0;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div class="panel">
+      <div class="modes">
+        <button data-mode="open" class="on">Open</button>
+        <button data-mode="closed">Closed</button>
+        <button data-mode="internals">Covers off</button>
+        <button data-mode="exploded">Exploded</button>
+      </div>
+
+      <div class="label">Show</div>
+      <div class="toggles">
+        <button id="solarBtn">Solar panel <i>off</i></button>
+        <button id="spinBtn">Auto-rotate <i>off</i></button>
+      </div>
+
+      <div class="steps" id="steps">
+        <div class="label">Take-apart order</div>
+        <ol>
+          <li><b>1</b>back cover<span>4 thumbscrews</span></li>
+          <li><b>2</b>keyboard<span>unplug usb-c</span></li>
+          <li><b>3</b>battery + pi<span>strap, 2 spades</span></li>
+          <li><b>4</b>keyboard tray<span>4 screws</span></li>
+          <li><b>5</b>power board<span>victron · buck · ina226</span></li>
+          <li><b>6</b>floor plate<span>4 screws</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <div id="tip"></div>
+    <div id="loading">
+      <div>loading model</div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+      const stage = document.getElementById("stage");
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.AgXToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      stage.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#e8e4da");
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.75;
+
+      const camera = new THREE.PerspectiveCamera(
+        32,
+        window.innerWidth / window.innerHeight,
+        0.01,
+        50,
+      );
+      camera.position.set(-0.7, 0.55, 0.7);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0.11, -0.15);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 0.12;
+      controls.maxDistance = 4;
+      controls.maxPolarAngle = Math.PI * 0.495;
+
+      const key = new THREE.DirectionalLight("#fff1dd", 2.4);
+      key.position.set(-1.2, 2.2, 1.0);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.left = -1.6;
+      key.shadow.camera.right = 1.6;
+      key.shadow.camera.top = 1.6;
+      key.shadow.camera.bottom = -1.6;
+      key.shadow.camera.near = 0.1;
+      key.shadow.camera.far = 6;
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.002;
+      scene.add(key);
+      const fill = new THREE.DirectionalLight("#dfe8ff", 0.6);
+      fill.position.set(1.4, 1.0, 0.4);
+      scene.add(fill);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.ShadowMaterial({ opacity: 0.18 }),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.0029;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const parts = {};
+      const groups = { hinge: [], bezel: [], plug: [], cap: [], coverwire: [] };
+      let parser = null;
+      const nameCache = new Map();
+
+      const EXPLODE = {
+        PLATE: 0.045,
+        POWER: 0.14,
+        TRAY: 0.24,
+        BATTERY: 0.345,
+        COMPUTE: 0.345,
+        KEYBOARD: 0.47,
+        COVER: 0.58,
+      };
+      const VIEWS = {
+        open: {
+          lid: -110,
+          latch: 150,
+          explode: 0,
+          cam: [-0.7, 0.55, 0.7],
+          target: [0, 0.12, -0.15],
+        },
+        closed: {
+          lid: 0,
+          latch: 0,
+          explode: 0,
+          cam: [-0.55, 0.42, 0.5],
+          target: [0, 0.07, -0.135],
+        },
+        internals: {
+          lid: -110,
+          latch: 150,
+          explode: 0,
+          cam: [-0.08, 0.8, 0.42],
+          target: [0, 0.06, -0.18],
+        },
+        exploded: {
+          lid: -110,
+          latch: 150,
+          explode: 1,
+          cam: [-0.95, 0.62, 1.0],
+          target: [0.02, 0.3, -0.13],
+        },
+      };
+      const SOLAR_CAM = {
+        cam: [-1.35, 0.85, 1.35],
+        target: [0.18, 0.16, -0.36],
+      };
+
+      const state = { mode: "open", solar: false, spin: false };
+      const anim = { lid: -110, latch: 150, explode: 0 };
+      const goal = { lid: -110, latch: 150, explode: 0 };
+      const camTween = {
+        t: 1,
+        fromPos: new THREE.Vector3(),
+        toPos: new THREE.Vector3(),
+        fromTgt: new THREE.Vector3(),
+        toTgt: new THREE.Vector3(),
+      };
+
+      function onModel(gltf) {
+        parser = gltf.parser;
+        const root = gltf.scene;
+        root.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+            const m = o.material;
+            if (m && m.name && m.name.startsWith("Screen")) {
+              o.castShadow = false;
+              m.color.set(0, 0, 0);
+              m.envMapIntensity = 0;
+              m.roughness = 1;
+            }
+            if (m && m.transmission > 0) {
+              m.transparent = true;
+              m.opacity = 0.12;
+              m.transmission = 0;
+              m.roughness = 0.08;
+              m.envMapIntensity = 0.12;
+              m.depthWrite = false;
+              o.castShadow = false;
+            }
+          }
+          const n = o.name || "";
+          if (
+            [
+              "LID",
+              "PLATE",
+              "POWER",
+              "TRAY",
+              "BATTERY",
+              "COMPUTE",
+              "KEYBOARD",
+              "COVER",
+              "HARNESS",
+              "SOLAR",
+              "SOLAR_LOOSE",
+              "CASE",
+              "LATCH_0",
+              "LATCH_1",
+            ].includes(n)
+          )
+            parts[n] = o;
+          if (n.startsWith("HINGE_")) groups.hinge.push(o);
+          if (n.startsWith("BEZEL_")) groups.bezel.push(o);
+          if (n.startsWith("PLUG_")) groups.plug.push(o);
+          if (n.startsWith("CAP_")) groups.cap.push(o);
+          if (n.startsWith("COVERWIRE_")) groups.coverwire.push(o);
+        });
+        for (const k in EXPLODE)
+          parts[k].userData.base = parts[k].position.clone();
+        scene.add(root);
+        setMode("open", true);
+        document.getElementById("loading").classList.add("done");
+      }
+
+      async function loadModel() {
+        let b64 = null;
+        try {
+          const res = await fetch("model.js");
+          const total = Number(res.headers.get("content-length")) || 9931726;
+          const reader = res.body.getReader();
+          const chunks = [];
+          let got = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            got += value.length;
+            fillBar.style.width =
+              Math.min(100, (100 * got) / total).toFixed(0) + "%";
+          }
+          const text = await new Blob(chunks).text();
+          b64 = text.slice(text.indexOf('"') + 1, text.lastIndexOf('"'));
+        } catch (err) {
+          await new Promise((ok, fail) => {
+            const s = document.createElement("script");
+            s.src = "model.js";
+            s.onload = ok;
+            s.onerror = fail;
+            document.head.appendChild(s);
+          });
+          b64 = self.S0LARDECK_GLB;
+        }
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        new GLTFLoader().parse(bin.buffer, "", onModel, () => {
+          document.querySelector("#loading div").textContent =
+            "could not read the model";
+        });
+      }
+      const fillBar = document.getElementById("fill");
+      loadModel().catch(() => {
+        document.querySelector("#loading div").textContent =
+          "could not load the model";
+      });
+
+      function setMode(mode, instant) {
+        state.mode = mode;
+        document
+          .querySelectorAll(".modes button")
+          .forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+        document
+          .getElementById("steps")
+          .classList.toggle("show", mode === "exploded");
+        const v = VIEWS[mode];
+        goal.lid = v.lid;
+        goal.latch = v.latch;
+        goal.explode = v.explode;
+        if (instant) Object.assign(anim, goal);
+        const c = state.solar && mode !== "exploded" ? SOLAR_CAM : v;
+        flyTo(c.cam, c.target, instant);
+        applyVisibility();
+      }
+
+      function flyTo(pos, tgt, instant) {
+        camTween.fromPos.copy(camera.position);
+        camTween.fromTgt.copy(controls.target);
+        camTween.toPos.set(...pos);
+        camTween.toTgt.set(...tgt);
+        camTween.t = instant ? 1 : 0;
+        if (instant) {
+          camera.position.copy(camTween.toPos);
+          controls.target.copy(camTween.toTgt);
+        }
+      }
+
+      function applyVisibility() {
+        const m = state.mode;
+        const exploded = m === "exploded";
+        const solarOn = state.solar && !exploded;
+        parts.LID.visible = !exploded;
+        parts.HARNESS.visible = !exploded;
+        parts.SOLAR.visible = solarOn;
+        parts.SOLAR_LOOSE.visible = solarOn;
+        groups.plug.forEach((o) => (o.visible = solarOn));
+        groups.cap.forEach((o) => (o.visible = !solarOn));
+        const coversOff = m === "internals";
+        parts.COVER.visible = !coversOff;
+        parts.KEYBOARD.visible = !coversOff;
+        parts.TRAY.visible = !coversOff;
+        groups.bezel.forEach((o) => (o.visible = !coversOff));
+      }
+
+      document
+        .querySelectorAll(".modes button")
+        .forEach((b) =>
+          b.addEventListener("click", () => setMode(b.dataset.mode)),
+        );
+      const solarBtn = document.getElementById("solarBtn");
+      solarBtn.addEventListener("click", () => {
+        state.solar = !state.solar;
+        solarBtn.classList.toggle("on", state.solar);
+        solarBtn.querySelector("i").textContent = state.solar ? "on" : "off";
+        if (state.solar && state.mode === "exploded") setMode("open");
+        else setMode(state.mode);
+      });
+      const spinBtn = document.getElementById("spinBtn");
+      spinBtn.addEventListener("click", () => {
+        state.spin = !state.spin;
+        controls.autoRotate = state.spin;
+        controls.autoRotateSpeed = 0.8;
+        spinBtn.classList.toggle("on", state.spin);
+        spinBtn.querySelector("i").textContent = state.spin ? "on" : "off";
+      });
+
+      const ray = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      const tip = document.getElementById("tip");
+      let hoverPending = null;
+
+      function partName(obj) {
+        if (nameCache.has(obj)) return nameCache.get(obj);
+        let o = obj,
+          label = "";
+        while (o && parser) {
+          const a = parser.associations.get(o);
+          if (a && a.nodes !== undefined) {
+            label = parser.json.nodes[a.nodes].name || "";
+            break;
+          }
+          o = o.parent;
+        }
+        label = label
+          .replace(/^(PLUG_|CAP_|BEZEL_|HINGE_|COVERWIRE_)/, "")
+          .replace(/\.\d{3}$/, "")
+          .replace(/ \/ open$/, "");
+        let group = "";
+        o = obj;
+        while (o) {
+          if (o.name && parts[o.name]) {
+            group = o.name;
+            break;
+          }
+          o = o.parent;
+        }
+        const result = {
+          label,
+          group:
+            {
+              LID: "lid",
+              PLATE: "floor plate",
+              POWER: "power board",
+              TRAY: "keyboard tray",
+              BATTERY: "battery",
+              COMPUTE: "pi stack",
+              KEYBOARD: "keyboard",
+              COVER: "back cover",
+              HARNESS: "wiring",
+              SOLAR: "solar panel",
+              SOLAR_LOOSE: "solar panel",
+              CASE: "case",
+              LATCH_0: "case",
+              LATCH_1: "case",
+            }[group] || "",
+        };
+        nameCache.set(obj, result);
+        return result;
+      }
+
+      function visibleChain(o) {
+        while (o) {
+          if (!o.visible) return false;
+          o = o.parent;
+        }
+        return true;
+      }
+
+      function pick(clientX, clientY) {
+        mouse.x = (clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+        ray.setFromCamera(mouse, camera);
+        const hits = ray.intersectObjects(scene.children, true);
+        return hits.find(
+          (h) =>
+            h.object.isMesh && h.object !== ground && visibleChain(h.object),
+        );
+      }
+
+      renderer.domElement.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || e.buttons) {
+          tip.style.opacity = 0;
+          return;
+        }
+        hoverPending = [e.clientX, e.clientY];
+      });
+      renderer.domElement.addEventListener("pointerleave", () => {
+        tip.style.opacity = 0;
+        hoverPending = null;
+      });
+      renderer.domElement.addEventListener("dblclick", (e) => {
+        const h = pick(e.clientX, e.clientY);
+        if (!h) return;
+        const offset = camera.position.clone().sub(controls.target);
+        const dist = Math.max(0.18, Math.min(offset.length(), 0.45));
+        flyTo(
+          h.point.clone().add(offset.setLength(dist)).toArray(),
+          h.point.toArray(),
+        );
+      });
+
+      function updateHover() {
+        if (!hoverPending || !parser) return;
+        const [x, y] = hoverPending;
+        hoverPending = null;
+        const h = pick(x, y);
+        if (!h) {
+          tip.style.opacity = 0;
+          return;
+        }
+        const { label, group } = partName(h.object);
+        tip.innerHTML =
+          (group ? "<b>" + group + "</b> · " : "") +
+          label.replace(/[<>&]/g, "");
+        tip.style.left =
+          Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8) + "px";
+        tip.style.top = y + 16 + "px";
+        tip.style.opacity = 1;
+      }
+
+      controls.addEventListener("start", () => {
+        camTween.t = 1;
+      });
+
+      const clock = new THREE.Clock();
+      function ease(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+      function approach(cur, target, rate, dt) {
+        return cur + (target - cur) * (1 - Math.exp(-rate * dt));
+      }
+
+      function tick() {
+        const dt = Math.min(clock.getDelta(), 0.1);
+        if (parts.LID) {
+          anim.lid = approach(anim.lid, goal.lid, 5, dt);
+          anim.latch = approach(anim.latch, goal.latch, 7, dt);
+          anim.explode = approach(anim.explode, goal.explode, 4, dt);
+          parts.LID.rotation.x = THREE.MathUtils.degToRad(anim.lid);
+          parts.LATCH_0.rotation.x = parts.LATCH_1.rotation.x =
+            THREE.MathUtils.degToRad(anim.latch);
+          for (const k in EXPLODE) {
+            const p = parts[k];
+            p.position.copy(p.userData.base);
+            p.position.y += EXPLODE[k] * anim.explode;
+          }
+          const hingeOk = Math.abs(anim.lid + 110) < 2 && anim.explode < 0.02;
+          groups.hinge.forEach((o) => (o.visible = hingeOk));
+          groups.coverwire.forEach(
+            (o) => (o.visible = state.mode !== "exploded"),
+          );
+        }
+        if (camTween.t < 1) {
+          camTween.t = Math.min(1, camTween.t + dt / 1.1);
+          const e = ease(camTween.t);
+          camera.position.lerpVectors(camTween.fromPos, camTween.toPos, e);
+          controls.target.lerpVectors(camTween.fromTgt, camTween.toTgt, e);
+        }
+        controls.update();
+        updateHover();
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      function fitView() {
+        const w = window.innerWidth,
+          h = window.innerHeight;
+        camera.aspect = w / h;
+        if (w > 640) camera.setViewOffset(w, h, -150, 0, w, h);
+        else camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener("resize", fitView);
+      fitView();
+    </script>
+  </body>
+</html>
